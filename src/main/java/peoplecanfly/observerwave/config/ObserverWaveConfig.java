@@ -80,7 +80,7 @@ public final class ObserverWaveConfig {
         this.maxSpectrumHeight = clamp(this.maxSpectrumHeight, 8.0D, 256.0D);
         this.maxSpectrumHeight = Math.max(this.maxSpectrumHeight, this.baseHeight + 1.0D);
         this.alpha = clamp(this.alpha, 0.05D, 1.0D);
-        this.sliceThickness = clamp(this.sliceThickness, 0.001D, 0.25D);
+        this.sliceThickness = clamp(this.sliceThickness, 0.001D, 4.0D);
         if (loadedVersion < 2 && Math.abs(this.sliceThickness - 0.02D) < 1.0E-9D) {
             // v1 used thin plates by default. v2 fills one unit height so a continuous signal
             // becomes a continuous solid band.

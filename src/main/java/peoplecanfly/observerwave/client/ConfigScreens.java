@@ -115,7 +115,7 @@ public final class ConfigScreens {
                         config.sliceThickness)
                 .setDefaultValue(ObserverWaveConfig.DEFAULT_SLICE_THICKNESS)
                 .setMin(0.001D)
-                .setMax(0.25D)
+                .setMax(4.0D)
                 .setTooltip(Component.translatable("observerwave.config.thickness.tooltip"))
                 .setSaveConsumer(value -> config.sliceThickness = value)
                 .build());
