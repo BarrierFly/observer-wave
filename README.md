@@ -163,7 +163,8 @@ The world identity is the singleplayer world folder name or the multiplayer serv
 are written every 200 client ticks, on selection changes and on disconnect, and restored on join.
 Offline time is not inserted into the history: the wave resumes from where it stopped. If the time
 unit changed since the file was written, selections are restored but history is dropped because the
-unit indices are no longer comparable.
+unit indices are no longer comparable. History written by an older history format is discarded on
+load; the selection list is kept.
 
 ### Rendering and limitations
 
@@ -339,7 +340,7 @@ y   = 侦测器顶面 + baseHeight + sliceThickness / 2 + age * heightPerUnit
 config/observerwave/worlds/<hash>.json
 ```
 
-世界标识使用单人存档文件夹名或多人服务器地址。每 200 客户端刻、选择变化时、断开连接时写入；进入世界时恢复。离线时间不会插入历史：波谱从上次停止处继续。如果保存后切换过时间单位，则只恢复选择列表，丢弃历史，因为单位序号已不可比较。
+世界标识使用单人存档文件夹名或多人服务器地址。每 200 客户端刻、选择变化时、断开连接时写入；进入世界时恢复。离线时间不会插入历史：波谱从上次停止处继续。如果保存后切换过时间单位，则只恢复选择列表，丢弃历史，因为单位序号已不可比较。旧历史格式的文件在加载时会丢弃历史，但保留选择列表。
 
 ### 渲染与限制
 
