@@ -1,0 +1,27 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    // Lets Gradle fetch the JDK 21 toolchain used by the 1.21.11 subproject.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+}
+
+rootProject.name = 'observer-wave'
+
+// The project is structured for several Minecraft versions, but only the main
+// version is implemented for now. Add entries here together with
+// versions/<version>/gradle.properties and src/versions/<version>/java.
+['1.21.11'].each { version ->
+    include(":$version")
+    def subproject = project(":$version")
+    subproject.projectDir = file("versions/$version")
+    subproject.buildFileName = '../../common.gradle'
+}

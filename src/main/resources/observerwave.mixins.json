@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "peoplecanfly.observerwave.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LevelBlockUpdateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

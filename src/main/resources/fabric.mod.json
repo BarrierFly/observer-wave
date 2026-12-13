@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "observerwave",
+  "version": "${version}",
+  "name": "Observer Wave",
+  "description": "Client-side vertical history of observer output, drawn above each selected observer.",
+  "authors": [],
+  "contact": {
+    "homepage": "https://github.com/BarrierFly/observer-wave",
+    "sources": "https://github.com/BarrierFly/observer-wave",
+    "issues": "https://github.com/BarrierFly/observer-wave/issues"
+  },
+  "license": "Unlicense",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "peoplecanfly.observerwave.ObserverWaveClient"
+    ],
+    "modmenu": [
+      "peoplecanfly.observerwave.client.ObserverWaveModMenu"
+    ]
+  },
+  "mixins": [
+    "observerwave.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "${minecraft_dependency}",
+    "java": "${java_dependency}",
+    "fabric-api": "*"
+  },
+  "recommends": {
+    "cloth-config": "*",
+    "modmenu": "*"
+  }
+}

@@ -1,0 +1,24 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.17-SNAPSHOT' apply false
+    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' apply false
+}
+
+tasks.register('buildAndGather') {
+    subprojects {
+        dependsOn project.tasks.named('build')
+    }
+    doFirst {
+        def buildLibs = { p -> p.layout.buildDirectory.dir('libs').get().asFile }
+        delete fileTree(buildLibs(rootProject)) { include '*' }
+        subprojects {
+            copy {
+                from(buildLibs(project)) {
+                    include "*-${project.mod_version}.jar"
+                    exclude '*-dev.jar', '*-sources.jar', '*-shadow.jar'
+                }
+                into buildLibs(rootProject)
+                duplicatesStrategy = DuplicatesStrategy.INCLUDE
+            }
+        }
+    }
+}
