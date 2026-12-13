@@ -62,32 +62,33 @@ public final class RenderCompat {
             sorted.sort(Comparator.comparingDouble(
                     (Slice slice) -> slice.distanceSq(camera.x, camera.y, camera.z)).reversed());
             for (Slice slice : sorted) {
-                emitBox(consumer, pose, slice, true);
+                emitBox(consumer, pose, slice, true, camera);
             }
         } else {
             VertexConsumer consumer = consumers.getBuffer(RenderTypes.debugQuads());
             for (Slice slice : geometry.slices()) {
-                emitBox(consumer, pose, slice, false);
+                emitBox(consumer, pose, slice, false, camera);
             }
         }
 
         if (config.showSelectionMarker && !geometry.markers().isEmpty()) {
             VertexConsumer consumer = consumers.getBuffer(RenderTypes.linesTranslucent());
             for (Marker marker : geometry.markers()) {
-                emitMarker(consumer, pose, marker);
+                emitMarker(consumer, pose, marker, camera);
             }
         }
     }
 
-    private static void emitBox(VertexConsumer consumer, PoseStack.Pose pose, Slice slice, boolean seeThrough) {
+    private static void emitBox(VertexConsumer consumer, PoseStack.Pose pose, Slice slice, boolean seeThrough,
+                                Vec3 camera) {
         float half = 0.5F;
         float thickness = slice.thickness() * 0.5F;
-        double x0 = slice.x() - half;
-        double x1 = slice.x() + half;
-        double y0 = slice.y() - thickness;
-        double y1 = slice.y() + thickness;
-        double z0 = slice.z() - half;
-        double z1 = slice.z() + half;
+        double x0 = slice.x() - camera.x - half;
+        double x1 = slice.x() - camera.x + half;
+        double y0 = slice.y() - camera.y - thickness;
+        double y1 = slice.y() - camera.y + thickness;
+        double z0 = slice.z() - camera.z - half;
+        double z1 = slice.z() - camera.z + half;
         int argb = slice.argb();
 
         // Bottom and top.
@@ -132,14 +133,14 @@ public final class RenderCompat {
         }
     }
 
-    private static void emitMarker(VertexConsumer consumer, PoseStack.Pose pose, Marker marker) {
+    private static void emitMarker(VertexConsumer consumer, PoseStack.Pose pose, Marker marker, Vec3 camera) {
         int argb = marker.argb();
-        double x0 = marker.minX();
-        double y0 = marker.minY();
-        double z0 = marker.minZ();
-        double x1 = marker.maxX();
-        double y1 = marker.maxY();
-        double z1 = marker.maxZ();
+        double x0 = marker.minX() - camera.x;
+        double y0 = marker.minY() - camera.y;
+        double z0 = marker.minZ() - camera.z;
+        double x1 = marker.maxX() - camera.x;
+        double y1 = marker.maxY() - camera.y;
+        double z1 = marker.maxZ() - camera.z;
         line(consumer, pose, argb, x0, y0, z0, x1, y0, z0);
         line(consumer, pose, argb, x1, y0, z0, x1, y0, z1);
         line(consumer, pose, argb, x1, y0, z1, x0, y0, z1);
