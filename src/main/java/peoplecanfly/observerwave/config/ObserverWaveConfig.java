@@ -16,8 +16,9 @@ import peoplecanfly.observerwave.ObserverWave;
 /** Client configuration, persisted as {@code config/observerwave-client.json}. */
 public final class ObserverWaveConfig {
 
-    public static final int CONFIG_VERSION = 1;
+    public static final int CONFIG_VERSION = 2;
     public static final double DEFAULT_HEIGHT_PER_UNIT = 1.0D / 16.0D;
+    public static final double DEFAULT_SLICE_THICKNESS = DEFAULT_HEIGHT_PER_UNIT;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ObserverWaveConfig instance;
@@ -33,7 +34,7 @@ public final class ObserverWaveConfig {
     public double maxSpectrumHeight = 64.0D;
     public String color = "#33FF88";
     public double alpha = 0.75D;
-    public double sliceThickness = 0.02D;
+    public double sliceThickness = DEFAULT_SLICE_THICKNESS;
     public boolean seeThroughBlocks = false;
     public boolean showSelectionMarker = true;
 
@@ -69,7 +70,7 @@ public final class ObserverWaveConfig {
     }
 
     public void normalise() {
-        this.configVersion = CONFIG_VERSION;
+        int loadedVersion = this.configVersion;
         if (this.timeUnit == null) {
             this.timeUnit = TimeUnit.QUEUE;
         }
@@ -80,9 +81,15 @@ public final class ObserverWaveConfig {
         this.maxSpectrumHeight = Math.max(this.maxSpectrumHeight, this.baseHeight + 1.0D);
         this.alpha = clamp(this.alpha, 0.05D, 1.0D);
         this.sliceThickness = clamp(this.sliceThickness, 0.001D, 0.25D);
+        if (loadedVersion < 2 && Math.abs(this.sliceThickness - 0.02D) < 1.0E-9D) {
+            // v1 used thin plates by default. v2 fills one unit height so a continuous signal
+            // becomes a continuous solid band.
+            this.sliceThickness = this.heightPerUnit;
+        }
         if (!isValidRgb(this.color)) {
             this.color = "#33FF88";
         }
+        this.configVersion = CONFIG_VERSION;
         this.revision = ++revisionCounter;
     }
 
@@ -105,7 +112,11 @@ public final class ObserverWaveConfig {
                         .getAsJsonObject();
                 ObserverWaveConfig config = GSON.fromJson(json, ObserverWaveConfig.class);
                 if (config != null) {
+                    int loadedVersion = config.configVersion;
                     config.normalise();
+                    if (loadedVersion < CONFIG_VERSION) {
+                        config.save();
+                    }
                     return config;
                 }
             } catch (Exception e) {

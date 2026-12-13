@@ -118,11 +118,6 @@ public final class SpectrumService {
                 track.baseline(powered);
                 continue;
             }
-            if (config.timeUnit == TimeUnit.QUEUE && track.consumeQueueBoundary()) {
-                long unit = track.nextUnit();
-                track.sampleAt(unit, powered, now);
-                this.model.bumpRevision();
-            }
         }
 
         this.model.pruneAll();
@@ -163,7 +158,6 @@ public final class SpectrumService {
             return;
         }
         switch (config.timeUnit) {
-            case QUEUE -> track.requestQueueBoundary();
             case UPDATES -> {
                 long unit = track.nextUnit();
                 track.sampleAt(unit, powered, this.model.tick());

@@ -15,7 +15,6 @@ public final class ObserverTrack {
     private long unitCounter;
     private boolean initialized;
     private boolean available;
-    private boolean queueBoundary;
     private boolean lastPowered;
     private boolean sampledPowered;
     private boolean breakPulse;
@@ -66,29 +65,17 @@ public final class ObserverTrack {
         this.initialized = true;
         this.lastPowered = powered;
         this.sampledPowered = powered;
-        this.queueBoundary = false;
     }
 
     /** Called on unload, dimension change, block removal or re-selection. History is kept. */
     public void invalidate() {
         this.initialized = false;
         this.available = false;
-        this.queueBoundary = false;
         this.lastPowered = false;
         this.sampledPowered = false;
         // Event-unit counters do not advance while the block is unavailable, so the next unit
         // can equal the old pulse's exclusive end. Never merge across that gap.
         this.breakPulse = true;
-    }
-
-    public void requestQueueBoundary() {
-        this.queueBoundary = true;
-    }
-
-    public boolean consumeQueueBoundary() {
-        boolean value = this.queueBoundary;
-        this.queueBoundary = false;
-        return value;
     }
 
     /** Consume one unit. The caller decides whether this unit is a sample boundary. */

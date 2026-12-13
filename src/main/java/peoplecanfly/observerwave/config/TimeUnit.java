@@ -22,7 +22,7 @@ public enum TimeUnit {
     }
 
     public boolean isTickBoundary() {
-        return this == TICKS || this == PHASE;
+        return this == TICKS || this == PHASE || this == QUEUE;
     }
 
     public boolean isEventBoundary() {

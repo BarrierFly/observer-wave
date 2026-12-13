@@ -75,7 +75,7 @@ With Cloth Config installed, `/observerwave config` and the ModMenu button open 
 
 ```json
 {
-  "configVersion": 1,
+  "configVersion": 2,
   "enabled": true,
   "timeUnit": "queue",
   "historyTicks": 200,
@@ -84,7 +84,7 @@ With Cloth Config installed, `/observerwave config` and the ModMenu button open 
   "maxSpectrumHeight": 64.0,
   "color": "#33FF88",
   "alpha": 0.75,
-  "sliceThickness": 0.02,
+  "sliceThickness": 0.0625,
   "seeThroughBlocks": false,
   "showSelectionMarker": true
 }
@@ -100,35 +100,39 @@ With Cloth Config installed, `/observerwave config` and the ModMenu button open 
 | `maxSpectrumHeight` | `64.0` | Oldest slices above this height are not drawn. |
 | `color` | `#33FF88` | Slice colour (`#RRGGBB`). |
 | `alpha` | `0.75` | Slice opacity (0.05–1.0). |
-| `sliceThickness` | `0.02` | Slice thickness in blocks. |
+| `sliceThickness` | `0.0625` | Slice thickness in blocks. The default equals one unit height, so consecutive powered units touch into a solid band. |
 | `seeThroughBlocks` | `false` | Draw without depth testing (visible through walls). |
 | `showSelectionMarker` | `true` | Draw a box around each selected observer. |
 
 Values are clamped on load/save. Invalid colours and unknown enum values fall back to defaults.
-The cross-field rule `maxSpectrumHeight >= baseHeight + 1` is enforced.
+The cross-field rule `maxSpectrumHeight >= baseHeight + 1` is enforced. A v1 config that still uses
+the old `0.02` slice-thickness default is migrated to one unit height and saved as
+`configVersion: 2`; a custom thickness is kept.
 
 ### Time units
 
 The five names match MicroTimingReplay's step units, but this mod does **not** depend on MTR. MTR's
 non-tick units are server event boundaries that a client cannot observe, so they are approximated
-with client-observable events. **Each unit is sampled once; a slice exists only if that sample saw
-the observer powered.** This is the "sample once per unit" rule from the planning document.
+with client-observable events. **Every unit is sampled, whether or not the observer is powered; a
+slice exists only if that sample saw a signal.** This is the "sample once per unit" rule from the
+planning document.
 
 | Unit | Sampling boundary | Notes |
 |---|---|---|
-| `ticks` | every client game tick | Finest fixed unit. A normal 2-tick observer pulse usually shows two slices. |
+| `ticks` | every client game tick | Finest fixed unit. A normal 2-tick observer pulse shows two slices. |
 | `phase` | every client game tick | Client-side approximation of a tick phase; currently identical to `ticks`. |
-| `queue` | each tick in which the selected observer received a block update | Sampled once at the end of that tick. Default. |
+| `queue` | every client game tick | Client-side approximation of a queue boundary. Default. Currently identical to `ticks`. |
 | `updates` | each block update received for the selected observer | A powered sample creates a slice; multiple updates in one tick create multiple units. |
 | `steps` | each change of the observer's `POWERED` state | Only the new state is sampled; a rising edge creates a slice, a falling edge does not. |
 
 Consequences:
 
-- For `ticks`/`phase`, a long powered interval produces a continuous vertical run of slices.
+- For `ticks`/`phase`/`queue`, a long powered interval produces consecutive units. With the default
+  `sliceThickness = heightPerUnit`, the slices touch and form a continuous solid band.
+- A 2gt observer pulse under the default `queue` unit therefore occupies two units (two ticks), not
+  one sampled update.
 - For `updates`/`steps`, a long powered interval produces slices only at the sampled boundaries, not
   a continuous bar. The Y axis is a unit/event count, not wall-clock time.
-- `queue` moves only on ticks that contained a block update for that observer; an idle observer's
-  wave stays still until the next update.
 - Pulses are dropped once their newest sample is older than `historyTicks`; for tick-indexed units
   (`ticks`/`phase`/`queue`) slices older than `historyTicks` units are clipped as well. Old slices
   therefore disappear even when no new events arrive.
@@ -261,7 +265,7 @@ On Windows use `gradlew.bat`.
 
 ```json
 {
-  "configVersion": 1,
+  "configVersion": 2,
   "enabled": true,
   "timeUnit": "queue",
   "historyTicks": 200,
@@ -270,7 +274,7 @@ On Windows use `gradlew.bat`.
   "maxSpectrumHeight": 64.0,
   "color": "#33FF88",
   "alpha": 0.75,
-  "sliceThickness": 0.02,
+  "sliceThickness": 0.0625,
   "seeThroughBlocks": false,
   "showSelectionMarker": true
 }
@@ -286,30 +290,31 @@ On Windows use `gradlew.bat`.
 | `maxSpectrumHeight` | `64.0` | 高于该位置的旧片不再绘制。 |
 | `color` | `#33FF88` | 片颜色（`#RRGGBB`）。 |
 | `alpha` | `0.75` | 片透明度（0.05–1.0）。 |
-| `sliceThickness` | `0.02` | 片厚度（方块）。 |
+| `sliceThickness` | `0.0625` | 片厚度（方块）。默认等于一个单位高度，连续有信号的单位会互相接触，形成实心带。 |
 | `seeThroughBlocks` | `false` | 关闭深度测试，可穿墙看到波谱。 |
 | `showSelectionMarker` | `true` | 在所选侦测器外围绘制线框盒。 |
 
 加载/保存时会对数值做范围钳制；非法颜色与未知枚举回退到默认值。跨字段规则
-`maxSpectrumHeight >= baseHeight + 1` 会被强制执行。
+`maxSpectrumHeight >= baseHeight + 1` 会被强制执行。仍使用旧 `0.02` 片厚度默认值的 v1 配置
+会自动迁移为一个单位高度，并保存为 `configVersion: 2`；自定义厚度保持不变。
 
 ### 时间单位
 
-五个名称与 MicroTimingReplay 的步进单位一致，但本 Mod **不依赖 MTR**。MTR 的非刻单位是服务端事件边界，客户端无法观察，因此用客户端可见事件近似。**每个时间单位只采样一次；只有该次采样看到有信号时才画片。** 这就是规划中“每个时间单位只取样一次，取到了就有，取不到就没有”的规则。
+五个名称与 MicroTimingReplay 的步进单位一致，但本 Mod **不依赖 MTR**。MTR 的非刻单位是服务端事件边界，客户端无法观察，因此用客户端可见事件近似。**每个时间单位都会采样，无论侦测器是否在输出；只有采样时看到有信号才画片。** 这就是规划中“每个时间单位只取样一次，取到了就有，取不到就没有”的规则。
 
 | 单位 | 采样边界 | 说明 |
 |---|---|---|
-| `ticks` | 每个客户端游戏刻 | 最细的固定单位。原版 2 刻脉冲通常显示两片。 |
+| `ticks` | 每个客户端游戏刻 | 最细的固定单位。原版 2 刻脉冲显示两片。 |
 | `phase` | 每个客户端游戏刻 | 客户端侧的“阶段”近似；目前与 `ticks` 相同。 |
-| `queue` | 所选侦测器在该刻收到过方块更新的刻 | 在该刻结束时采样一次。默认值。 |
+| `queue` | 每个客户端游戏刻 | 客户端侧的队列边界近似。默认值；目前与 `ticks` 相同。 |
 | `updates` | 所选侦测器每收到一次方块更新 | 采样时有信号就画一片；同一刻多次更新会产生多个单位。 |
 | `steps` | 侦测器 `POWERED` 每次变化 | 只采样变化后的新状态；上升沿画片，下降沿不画。 |
 
 结果：
 
-- `ticks`/`phase` 下，长时间有信号会形成连续的竖直片列。
+- `ticks`/`phase`/`queue` 下，长时间有信号会产生连续的单位；默认 `sliceThickness = heightPerUnit`，片会互相接触，形成连续实心带。
+- 因此默认 `queue` 下，原版 2gt 输出占两个单位（两个刻），而不是一个更新采样。
 - `updates`/`steps` 下，长时间有信号只会在采样边界产生片，不会形成连续片列；Y 轴表示单位/事件次数，而不是真实时间。
-- `queue` 只在该侦测器收到方块更新的刻前进；空闲侦测器的波谱会停在原处，直到下一次更新。
 - 脉冲的最新采样超过 `historyTicks` 后会被淘汰；对刻索引单位（`ticks`/`phase`/`queue`），超过
   `historyTicks` 个单位的旧片也会被裁掉。因此即使没有新事件，旧片也会消失。
 

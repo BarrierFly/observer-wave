@@ -1,6 +1,8 @@
 package peoplecanfly.observerwave;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import peoplecanfly.observerwave.config.ObserverWaveConfig;
@@ -14,6 +16,38 @@ class ConfigTest {
         assertEquals(TimeUnit.TICKS, TimeUnit.parse("TICKS"));
         assertEquals(TimeUnit.QUEUE, TimeUnit.parse("unknown"));
         assertEquals(TimeUnit.QUEUE, TimeUnit.parse(null));
+    }
+
+    @Test
+    void queueUsesTheTickBoundary() {
+        assertTrue(TimeUnit.QUEUE.isTickBoundary());
+        assertFalse(TimeUnit.QUEUE.isEventBoundary());
+        assertTrue(TimeUnit.UPDATES.isEventBoundary());
+    }
+
+    @Test
+    void v1DefaultThicknessMigratesToOneUnitHeight() {
+        ObserverWaveConfig config = new ObserverWaveConfig();
+        config.configVersion = 1;
+        config.heightPerUnit = 0.25D;
+        config.sliceThickness = 0.02D;
+
+        config.normalise();
+
+        assertEquals(ObserverWaveConfig.CONFIG_VERSION, config.configVersion);
+        assertEquals(0.25D, config.sliceThickness);
+    }
+
+    @Test
+    void v1CustomThicknessIsKept() {
+        ObserverWaveConfig config = new ObserverWaveConfig();
+        config.configVersion = 1;
+        config.heightPerUnit = 0.25D;
+        config.sliceThickness = 0.1D;
+
+        config.normalise();
+
+        assertEquals(0.1D, config.sliceThickness);
     }
 
     @Test

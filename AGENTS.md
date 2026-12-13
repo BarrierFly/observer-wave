@@ -86,23 +86,26 @@ src/test/java/                      pure model tests
 
 - `ticks`：每个客户端刻采样一次。
 - `phase`：每个客户端刻采样一次（客户端侧近似，与 `ticks` 相同）。
-- `queue`：仅在该侦测器收到方块更新的刻采样一次（刻末采样）。默认值。
+- `queue`：每个客户端刻采样一次（客户端侧的队列边界近似）。默认值；目前与 `ticks` 相同。
 - `updates`：该侦测器每收到一次方块更新采样一次。
 - `steps`：该侦测器 `POWERED` 每次变化时采样一次（只采样新状态）。
 
 - `ticks`: once per client tick.
 - `phase`: once per client tick (client-side approximation; same as `ticks`).
-- `queue`: once per tick in which the observer received a block update (sampled at tick end).
-  Default.
+- `queue`: once per client tick (client-side queue-boundary approximation). Default; currently the
+  same as `ticks`.
 - `updates`: once per block update for the observer.
 - `steps`: once per `POWERED` change (the new state is sampled).
 
-所有单位遵循“每个单位只采样一次；采样时有信号才画片”。非刻单位的 Y 轴是事件次数，不是真实时间。
-历史淘汰仍按真实客户端刻的 `historyTicks` 执行。
+所有单位遵循“每个单位都采样，无论是否在输出；采样时有信号才画片”。刻索引单位
+（`ticks`/`phase`/`queue`）的默认 `sliceThickness` 等于 `heightPerUnit`，连续信号会形成连续实心带。
+非刻单位的 Y 轴是事件次数，不是真实时间。历史淘汰仍按真实客户端刻的 `historyTicks` 执行。
 
-All units follow "sample once per unit; draw only if that sample saw a signal". For non-tick units
-the Y axis is an event count, not wall-clock time. Pruning still uses real client-tick age via
-`historyTicks`.
+All units follow "sample every unit, whether or not the observer is powered; draw only if that
+sample saw a signal". For tick-indexed units (`ticks`/`phase`/`queue`) the default
+`sliceThickness` equals `heightPerUnit`, so a continuous signal becomes a continuous solid band.
+For non-tick units the Y axis is an event count, not wall-clock time. Pruning still uses real
+client-tick age via `historyTicks`.
 
 ### 数据流 / Data flow
 
@@ -165,6 +168,8 @@ this hook, `queue`/`updates`/`steps` would miss multiple updates in one tick.
 
 - 用户可见文本全部走 `assets/observerwave/lang/{en_us,zh_cn}.json`，不在代码里硬编码。
 - 配置非法值钳制、未知枚举回退、颜色解析失败回退到 `#33FF88`。
+- 配置版本为 2。v1 中仍为旧默认值 `sliceThickness = 0.02` 的配置会迁移为 `heightPerUnit`，
+  自定义厚度保持不变；修改配置默认值时必须考虑迁移。
 - 不实现规划中划掉的 `maxObservers` / `renderDistance` 配置项；内部安全上限是
   `SpectrumService.MAX_OBSERVERS = 64`。
 - 不实现 `selectionMode` / `wandItem` / `selectionRange`；选择方式是命令 + 区域。
@@ -178,6 +183,8 @@ this hook, `queue`/`updates`/`steps` would miss multiple updates in one tick.
 
 - All user-visible text goes through the two lang files.
 - Clamp invalid config values; fall back on unknown enums and invalid colours.
+- Config version is 2. A v1 config that still uses the old `sliceThickness = 0.02` default is
+  migrated to `heightPerUnit`; a custom thickness is kept. Account for this when changing defaults.
 - Do not add the struck `maxObservers` / `renderDistance` config keys; the internal safety cap is
   `SpectrumService.MAX_OBSERVERS = 64`.
 - Do not add `selectionMode` / `wandItem` / `selectionRange`; selection is command + region based.
