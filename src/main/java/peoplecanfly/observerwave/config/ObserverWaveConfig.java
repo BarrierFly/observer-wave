@@ -21,6 +21,7 @@ public final class ObserverWaveConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ObserverWaveConfig instance;
+    private static long revisionCounter;
 
     public int configVersion = CONFIG_VERSION;
     public boolean enabled = true;
@@ -36,8 +37,8 @@ public final class ObserverWaveConfig {
     public boolean seeThroughBlocks = false;
     public boolean showSelectionMarker = true;
 
-    /** Bumped on every load/save so cached geometry can be invalidated. */
-    private transient long revision = 1L;
+    /** Unique across instances so replacing the config object cannot alias a cached geometry. */
+    private transient long revision = ++revisionCounter;
 
     public ObserverWaveConfig() {
     }
@@ -82,7 +83,7 @@ public final class ObserverWaveConfig {
         if (!isValidRgb(this.color)) {
             this.color = "#33FF88";
         }
-        this.revision++;
+        this.revision = ++revisionCounter;
     }
 
     public void save() {
@@ -145,6 +146,12 @@ public final class ObserverWaveConfig {
     }
 
     private static double clamp(double value, double min, double max) {
+        if (Double.isNaN(value) || value == Double.NEGATIVE_INFINITY) {
+            return min;
+        }
+        if (value == Double.POSITIVE_INFINITY) {
+            return max;
+        }
         return Math.max(min, Math.min(max, value));
     }
 

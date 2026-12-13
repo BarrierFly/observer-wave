@@ -1,6 +1,5 @@
-final String mcVersion = project.minecraft_version
-final boolean unobfuscated = mcVersion.startsWith('26')
-final int javaVersion = project.java_version as int
+final boolean unobfuscated = project.minecraft_version.startsWith('26')
+final int javaRelease = project.java_version as int
 
 apply plugin: 'maven-publish'
 apply plugin: unobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
@@ -18,27 +17,24 @@ repositories {
 }
 
 dependencies {
-    def processDependency = { dep ->
-        if (dep instanceof ModuleDependency) {
-            if (!(dep.group == 'net.fabricmc' && dep.name == 'fabric-loader')) {
-                dep.exclude group: 'net.fabricmc', module: 'fabric-loader'
-            }
-        }
-        return dep
-    }
-    def autoImplementation = { Object... args -> processDependency(unobfuscated ? implementation(*args) : modImplementation(*args)) }
-    def autoCompileOnly = { Object... args -> processDependency(unobfuscated ? compileOnly(*args) : modCompileOnly(*args)) }
-    def autoRuntimeOnly = { Object... args -> processDependency(unobfuscated ? runtimeOnly(*args) : modLocalRuntime(*args)) }
-
-    minecraft "com.mojang:minecraft:${mcVersion}"
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
     if (!unobfuscated) {
         mappings loom.officialMojangMappings()
     }
-    autoImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    autoImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    autoImplementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
-    autoCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-    autoRuntimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+    if (unobfuscated) {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+        implementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
+        compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+        runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    } else {
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+        modImplementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
+        modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+        modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+    }
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -65,30 +61,30 @@ loom {
 group = project.maven_group
 version = project.mod_version
 base {
-    archivesName = "${project.archives_base_name}-mc${mcVersion}"
+    archivesName = "${project.archives_base_name}-mc${project.minecraft_version}"
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = javaVersion
+    options.release = javaRelease
 }
 
 java {
     withSourcesJar()
     toolchain {
-        languageVersion = JavaLanguageVersion.of(javaVersion)
+        languageVersion = JavaLanguageVersion.of(javaRelease)
     }
 }
 
 processResources {
-    def modProperties = [
+    def tokens = [
             version             : project.mod_version,
             minecraft_dependency: project.minecraft_dependency,
-            java_dependency     : ">=${javaVersion}"
+            java_dependency     : ">=${javaRelease}"
     ]
-    inputs.properties(modProperties)
+    inputs.properties(tokens)
     filesMatching('fabric.mod.json') {
-        expand modProperties
+        expand tokens
     }
 }
 

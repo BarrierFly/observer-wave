@@ -35,31 +35,8 @@ public final class WorldStorage {
             return;
         }
         try {
-            WorldFile file = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), WorldFile.class);
-            if (file == null || file.configVersion != VERSION) {
-                return;
-            }
-            model.setTick(file.tick);
-            boolean unitsMatch = currentUnit.name().equalsIgnoreCase(file.timeUnit);
-            if (file.observers != null) {
-                for (ObserverFile observer : file.observers) {
-                    if (observer == null || observer.dimension == null) {
-                        continue;
-                    }
-                    ObserverKey key = new ObserverKey(observer.dimension, observer.x, observer.y, observer.z);
-                    ObserverTrack track = new ObserverTrack(key);
-                    track.setUnitCounter(observer.unitCounter);
-                    if (unitsMatch && observer.pulses != null) {
-                        for (PulseFile pulse : observer.pulses) {
-                            if (pulse != null) {
-                                track.restorePulse(pulse.startUnit, pulse.endUnit, pulse.lastSampleTick);
-                            }
-                        }
-                    }
-                    model.putTrack(track);
-                }
-            }
-            model.invalidateAll();
+            String json = Files.readString(path, StandardCharsets.UTF_8);
+            applyJson(json, model, currentUnit);
         } catch (Exception e) {
             ObserverWave.LOGGER.warn("Failed to read observer wave history from {}", path, e);
         }
@@ -68,31 +45,63 @@ public final class WorldStorage {
     public static void save(String worldKey, SpectrumModel model, TimeUnit currentUnit) {
         Path path = path(worldKey);
         try {
-            WorldFile file = new WorldFile();
-            file.worldKey = worldKey;
-            file.timeUnit = currentUnit.name();
-            file.tick = model.tick();
-            for (ObserverTrack track : model.tracks()) {
-                ObserverFile observer = new ObserverFile();
-                observer.dimension = track.key().dimension();
-                observer.x = track.key().x();
-                observer.y = track.key().y();
-                observer.z = track.key().z();
-                observer.unitCounter = track.unitCounter();
-                for (var pulse : track.pulses()) {
-                    PulseFile entry = new PulseFile();
-                    entry.startUnit = pulse.startUnit();
-                    entry.endUnit = pulse.endUnit();
-                    entry.lastSampleTick = pulse.lastSampleTick();
-                    observer.pulses.add(entry);
-                }
-                file.observers.add(observer);
-            }
             Files.createDirectories(path.getParent());
-            Files.writeString(path, GSON.toJson(file), StandardCharsets.UTF_8);
+            Files.writeString(path, toJson(model, currentUnit), StandardCharsets.UTF_8);
         } catch (Exception e) {
             ObserverWave.LOGGER.warn("Failed to write observer wave history to {}", path, e);
         }
+    }
+
+    static String toJson(SpectrumModel model, TimeUnit currentUnit) {
+        WorldFile file = new WorldFile();
+        file.timeUnit = currentUnit.name();
+        file.tick = model.tick();
+        for (ObserverTrack track : model.tracks()) {
+            ObserverFile observer = new ObserverFile();
+            observer.dimension = track.key().dimension();
+            observer.x = track.key().x();
+            observer.y = track.key().y();
+            observer.z = track.key().z();
+            observer.unitCounter = track.unitCounter();
+            for (var pulse : track.pulses()) {
+                PulseFile entry = new PulseFile();
+                entry.startUnit = pulse.startUnit();
+                entry.endUnit = pulse.endUnit();
+                entry.lastSampleTick = pulse.lastSampleTick();
+                observer.pulses.add(entry);
+            }
+            file.observers.add(observer);
+        }
+        return GSON.toJson(file);
+    }
+
+    static void applyJson(String json, SpectrumModel model, TimeUnit currentUnit) {
+        WorldFile file = GSON.fromJson(json, WorldFile.class);
+        if (file == null || file.configVersion != VERSION) {
+            return;
+        }
+        model.setTick(file.tick);
+        boolean unitsMatch = currentUnit.name().equalsIgnoreCase(file.timeUnit);
+        if (file.observers != null) {
+            for (ObserverFile observer : file.observers) {
+                if (observer == null || observer.dimension == null) {
+                    continue;
+                }
+                ObserverKey key = new ObserverKey(observer.dimension, observer.x, observer.y, observer.z);
+                ObserverTrack track = new ObserverTrack(key);
+                track.setUnitCounter(observer.unitCounter);
+                if (unitsMatch && observer.pulses != null) {
+                    for (PulseFile pulse : observer.pulses) {
+                        if (pulse != null) {
+                            track.restorePulse(pulse.startUnit, pulse.endUnit, pulse.lastSampleTick);
+                        }
+                    }
+                    track.sortPulses();
+                }
+                model.putTrack(track);
+            }
+        }
+        model.invalidateAll();
     }
 
     private static Path path(String worldKey) {
@@ -123,7 +132,6 @@ public final class WorldStorage {
 
     private static final class WorldFile {
         int configVersion = VERSION;
-        String worldKey;
         String timeUnit;
         long tick;
         List<ObserverFile> observers = new ArrayList<>();

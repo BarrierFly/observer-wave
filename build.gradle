@@ -4,20 +4,17 @@ plugins {
 }
 
 tasks.register('buildAndGather') {
-    subprojects {
-        dependsOn project.tasks.named('build')
-    }
-    doFirst {
-        def buildLibs = { p -> p.layout.buildDirectory.dir('libs').get().asFile }
-        delete fileTree(buildLibs(rootProject)) { include '*' }
-        subprojects {
+    dependsOn subprojects.collect { it.tasks.named('build') }
+    doLast {
+        def rootLibs = layout.buildDirectory.dir('libs').get().asFile
+        delete rootLibs
+        rootLibs.mkdirs()
+        subprojects.each { sub ->
             copy {
-                from(buildLibs(project)) {
-                    include "*-${project.mod_version}.jar"
-                    exclude '*-dev.jar', '*-sources.jar', '*-shadow.jar'
-                }
-                into buildLibs(rootProject)
-                duplicatesStrategy = DuplicatesStrategy.INCLUDE
+                from sub.layout.buildDirectory.dir('libs')
+                include "*-${sub.mod_version}.jar"
+                exclude '*-dev.jar', '*-sources.jar', '*-shadow.jar'
+                into rootLibs
             }
         }
     }

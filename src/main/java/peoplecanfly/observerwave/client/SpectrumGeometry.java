@@ -65,11 +65,11 @@ public final class SpectrumGeometry {
                         }
                         double offset = age * config.heightPerUnit;
                         if (offset > heightLimit + 1.0E-9D) {
-                            break;
+                            break outer;
                         }
                         double y = baseY + offset;
                         if (y > maxY + 1.0D) {
-                            break;
+                            break outer;
                         }
                         slices.add(new Slice(centerX, y, centerZ, thickness, argb));
                         added++;

@@ -129,8 +129,9 @@ Consequences:
   a continuous bar. The Y axis is a unit/event count, not wall-clock time.
 - `queue` moves only on ticks that contained a block update for that observer; an idle observer's
   wave stays still until the next update.
-- History is still pruned by `historyTicks` of real client ticks, so old slices disappear even when
-  no new events arrive.
+- Pulses are dropped once their newest sample is older than `historyTicks`; for tick-indexed units
+  (`ticks`/`phase`/`queue`) slices older than `historyTicks` units are clipped as well. Old slices
+  therefore disappear even when no new events arrive.
 
 ### Time axis
 
@@ -142,7 +143,9 @@ y   = observerTop + baseHeight + sliceThickness / 2 + age * heightPerUnit
 ```
 
 A slice is drawn when `age >= 0`, `age * heightPerUnit <= maxSpectrumHeight - baseHeight`, and the
-result is inside the world height. Slices are 1×1 in X/Z, centred on the observer block.
+result is inside the world height. For `ticks`/`phase`/`queue`, slices older than `historyTicks`
+units are also clipped; `updates`/`steps` rely on real-tick pruning because several units can share
+one tick. Slices are 1×1 in X/Z, centred on the observer block.
 
 ### Persistence
 
@@ -161,6 +164,8 @@ unit indices are no longer comparable.
 ### Rendering and limitations
 
 - Client-side only. No custom packets, no server authority, no world modification.
+- Selection is command-based (single block or inclusive region); the planned wand/crosshair
+  selection modes are not implemented.
 - Only loaded chunks are sampled and rendered.
 - The observer's `POWERED` property is read from the client block state.
 - A block-update hook (Mixin on `Level.setBlock`) catches server updates that bypass
@@ -305,7 +310,8 @@ On Windows use `gradlew.bat`.
 - `ticks`/`phase` 下，长时间有信号会形成连续的竖直片列。
 - `updates`/`steps` 下，长时间有信号只会在采样边界产生片，不会形成连续片列；Y 轴表示单位/事件次数，而不是真实时间。
 - `queue` 只在该侦测器收到方块更新的刻前进；空闲侦测器的波谱会停在原处，直到下一次更新。
-- 历史仍按真实客户端刻的 `historyTicks` 淘汰，因此即使没有新事件，旧片也会过期消失。
+- 脉冲的最新采样超过 `historyTicks` 后会被淘汰；对刻索引单位（`ticks`/`phase`/`queue`），超过
+  `historyTicks` 个单位的旧片也会被裁掉。因此即使没有新事件，旧片也会消失。
 
 ### 时间轴
 
@@ -317,7 +323,8 @@ y   = 侦测器顶面 + baseHeight + sliceThickness / 2 + age * heightPerUnit
 ```
 
 当 `age >= 0`、`age * heightPerUnit <= maxSpectrumHeight - baseHeight`，且位置在世界高度内时绘制。
-片在 X/Z 方向为 1×1，中心对齐侦测器方块中心。
+对 `ticks`/`phase`/`queue`，超过 `historyTicks` 个单位的旧片也会被裁掉；`updates`/`steps` 因为
+同一刻可能有多个单位，按真实刻年龄淘汰。片在 X/Z 方向为 1×1，中心对齐侦测器方块中心。
 
 ### 持久化
 
@@ -332,6 +339,7 @@ config/observerwave/worlds/<hash>.json
 ### 渲染与限制
 
 - 纯客户端。不发送自定义网络包，不做服务端权威记录，不修改世界。
+- 选择方式为命令（单方块或包围盒区域）；规划中的魔杖/准星选择方式没有实现。
 - 只采样/渲染已加载区块。
 - 从客户端方块状态读取侦测器的 `POWERED` 属性。
 - 通过 `Level.setBlock` 的 Mixin 捕获绕过 `ClientLevel.setBlock` 的服务端方块更新。

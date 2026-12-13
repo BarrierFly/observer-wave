@@ -18,6 +18,7 @@ public final class ObserverTrack {
     private boolean queueBoundary;
     private boolean lastPowered;
     private boolean sampledPowered;
+    private boolean breakPulse;
 
     public ObserverTrack(ObserverKey key) {
         this.key = key;
@@ -75,6 +76,9 @@ public final class ObserverTrack {
         this.queueBoundary = false;
         this.lastPowered = false;
         this.sampledPowered = false;
+        // Event-unit counters do not advance while the block is unavailable, so the next unit
+        // can equal the old pulse's exclusive end. Never merge across that gap.
+        this.breakPulse = true;
     }
 
     public void requestQueueBoundary() {
@@ -104,12 +108,13 @@ public final class ObserverTrack {
             return false;
         }
         if (powered) {
-            if (this.sampledPowered && !this.pulses.isEmpty()) {
+            if (!this.breakPulse && this.sampledPowered && !this.pulses.isEmpty()) {
                 Pulse last = this.pulses.get(this.pulses.size() - 1);
                 if (last.endUnit() == unit) {
                     last.extendTo(unit + 1L, tick);
                     this.lastPowered = true;
                     this.sampledPowered = true;
+                    this.breakPulse = false;
                     return true;
                 }
             }
@@ -117,6 +122,7 @@ public final class ObserverTrack {
         }
         this.lastPowered = powered;
         this.sampledPowered = powered;
+        this.breakPulse = false;
         return true;
     }
 
@@ -154,7 +160,9 @@ public final class ObserverTrack {
     public void resetHistory() {
         this.pulses.clear();
         this.unitCounter = 0L;
+        this.breakPulse = false;
         invalidate();
+        this.breakPulse = false;
     }
 
     public void restorePulse(long startUnit, long endUnit, long lastSampleTick) {
@@ -162,5 +170,10 @@ public final class ObserverTrack {
             return;
         }
         this.pulses.add(new Pulse(startUnit, endUnit, Math.max(0L, lastSampleTick)));
+    }
+
+    /** Keeps the geometry's newest-to-oldest walk valid after loading an external file. */
+    public void sortPulses() {
+        this.pulses.sort((a, b) -> Long.compare(a.startUnit(), b.startUnit()));
     }
 }

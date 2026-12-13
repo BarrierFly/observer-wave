@@ -99,6 +99,23 @@ class ObserverTrackTest {
     }
 
     @Test
+    void reloadDoesNotMergeAcrossUnload() {
+        ObserverTrack track = track();
+        track.baseline(false);
+        track.sampleAt(track.nextUnit(), true, 1L);
+        track.invalidate();
+        track.baseline(true);
+        // Event units do not advance while unavailable, so this unit equals the old end.
+        track.sampleAt(track.nextUnit(), true, 2L);
+
+        assertEquals(2, track.pulses().size());
+        assertEquals(0L, track.pulses().get(0).startUnit());
+        assertEquals(1L, track.pulses().get(0).endUnit());
+        assertEquals(1L, track.pulses().get(1).startUnit());
+        assertEquals(2L, track.pulses().get(1).endUnit());
+    }
+
+    @Test
     void restoredPulsesKeepAbsoluteUnits() {
         ObserverTrack track = track();
         track.setUnitCounter(100L);

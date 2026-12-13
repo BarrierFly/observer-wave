@@ -1,7 +1,7 @@
 package peoplecanfly.observerwave.client;
 
 import java.util.Arrays;
-import java.util.List;
+import java.util.Locale;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
@@ -30,7 +30,6 @@ public final class ConfigScreens {
                 .setParentScreen(parent)
                 .setTitle(Component.translatable("observerwave.config.title"))
                 .setSavingRunnable(() -> {
-                    config.normalise();
                     config.save();
                     SpectrumService service = ObserverWaveClient.service();
                     if (service != null) {
@@ -47,7 +46,8 @@ public final class ConfigScreens {
                 .setSaveConsumer(value -> config.enabled = value)
                 .build());
         general.addEntry(entries.startStringDropdownMenu(Component.translatable("observerwave.config.time_unit"),
-                        config.timeUnit.id())
+                        config.timeUnit.id(),
+                        value -> Component.translatable("observerwave.config.unit." + value))
                 .setSelections(Arrays.stream(TimeUnit.values()).map(TimeUnit::id).toList())
                 .setDefaultValue(TimeUnit.QUEUE.id())
                 .setTooltip(Component.translatable("observerwave.config.time_unit.tooltip"))
@@ -102,7 +102,7 @@ public final class ConfigScreens {
         appearance.addEntry(entries.startColorField(Component.translatable("observerwave.config.color"),
                         config.rgb())
                 .setDefaultValue(0x33FF88)
-                .setSaveConsumer(value -> config.color = String.format("#%06X", value & 0xFFFFFF))
+                .setSaveConsumer(value -> config.color = String.format(Locale.ROOT, "#%06X", value & 0xFFFFFF))
                 .build());
         appearance.addEntry(entries.startDoubleField(Component.translatable("observerwave.config.alpha"),
                         config.alpha)
