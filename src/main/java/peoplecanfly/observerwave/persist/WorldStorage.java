@@ -24,7 +24,7 @@ import peoplecanfly.observerwave.model.SpectrumModel;
 public final class WorldStorage {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     private WorldStorage() {
     }
@@ -77,11 +77,12 @@ public final class WorldStorage {
 
     static void applyJson(String json, SpectrumModel model, TimeUnit currentUnit) {
         WorldFile file = GSON.fromJson(json, WorldFile.class);
-        if (file == null || file.configVersion != VERSION) {
+        if (file == null || file.configVersion > VERSION) {
             return;
         }
         model.setTick(file.tick);
-        boolean unitsMatch = currentUnit.name().equalsIgnoreCase(file.timeUnit);
+        boolean unitsMatch = file.configVersion == VERSION
+                && currentUnit.name().equalsIgnoreCase(file.timeUnit);
         if (file.observers != null) {
             for (ObserverFile observer : file.observers) {
                 if (observer == null || observer.dimension == null) {

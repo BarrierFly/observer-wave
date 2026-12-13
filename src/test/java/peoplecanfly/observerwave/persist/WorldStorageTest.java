@@ -55,6 +55,22 @@ class WorldStorageTest {
     }
 
     @Test
+    void oldHistoryVersionKeepsSelectionsButDropsPulses() {
+        SpectrumModel model = sampleModel();
+        String json = WorldStorage.toJson(model, TimeUnit.TICKS).replace("\"configVersion\": 2",
+                "\"configVersion\": 1");
+
+        SpectrumModel restored = new SpectrumModel();
+        restored.setTimeUnit(TimeUnit.TICKS);
+        WorldStorage.applyJson(json, restored, TimeUnit.TICKS);
+
+        assertEquals(1, restored.size());
+        ObserverTrack track = restored.get(new ObserverKey("minecraft:overworld", 1, 64, -3));
+        assertNotNull(track);
+        assertTrue(track.pulses().isEmpty());
+    }
+
+    @Test
     void futureConfigVersionIsIgnored() {
         SpectrumModel model = sampleModel();
         SpectrumModel restored = new SpectrumModel();
